@@ -1,0 +1,5 @@
+.terraform
+bootstrap
+.DS_Store
+*.zip
+terraform/terraform.tfstate*
