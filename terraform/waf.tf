@@ -8,30 +8,88 @@ resource "aws_wafv2_web_acl" "api_waf" {
   }
 
   rule {
-    name     = "block-invalid-name"
+    name     = "allow-options-requests"
     priority = 1
 
     statement {
       byte_match_statement {
-        search_string = "invalid"
+        search_string = "OPTIONS"
         field_to_match {
-          body {
-            oversize_handling = "CONTINUE"
-          }
+          method {}
         }
         text_transformation {
           priority = 0
           type     = "NONE"
         }
-        positional_constraint = "CONTAINS"
+        positional_constraint = "EXACTLY"
+      }
+    }
+
+    action {
+      allow {}
+    }
+
+    visibility_config {
+      cloudwatch_metrics_enabled = false
+      metric_name                = "AllowOptionsRule"
+      sampled_requests_enabled   = false
+    }
+  }
+
+  rule {
+    name     = "block-invalid-name"
+    priority = 2
+
+    statement {
+      and_statement {
+        statement {
+          byte_match_statement {
+            search_string = "POST"
+            field_to_match {
+              method {}
+            }
+            text_transformation {
+              priority = 0
+              type     = "NONE"
+            }
+            positional_constraint = "EXACTLY"
+          }
+        }
+        statement {
+          byte_match_statement {
+            search_string = "invalid"
+            field_to_match {
+              body {
+                oversize_handling = "CONTINUE"
+              }
+            }
+            text_transformation {
+              priority = 0
+              type     = "NONE"
+            }
+            positional_constraint = "CONTAINS"
+          }
+        }
       }
     }
 
     action {
       block {
         custom_response {
-          response_code            = 403
+          response_code            = 400
           custom_response_body_key = "invalid_name_error"
+          response_header {
+            name  = "Access-Control-Allow-Origin"
+            value = "*"
+          }
+          response_header {
+            name  = "Access-Control-Allow-Methods"
+            value = "GET, POST, PUT, DELETE, OPTIONS"
+          }
+          response_header {
+            name  = "Access-Control-Allow-Headers"
+            value = "Content-Type, Authorization, X-Requested-With"
+          }
         }
       }
     }
@@ -46,7 +104,7 @@ resource "aws_wafv2_web_acl" "api_waf" {
   custom_response_body {
     key = "invalid_name_error"
     content = jsonencode({
-      status = 403
+      status = 400
       error = {
         message    = "Invalid name provided"
         detail     = "The name 'invalid' is not allowed"

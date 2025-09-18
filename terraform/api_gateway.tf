@@ -21,6 +21,13 @@ resource "aws_api_gateway_method" "hello_method" {
   authorization = "NONE"
 }
 
+resource "aws_api_gateway_method" "hello_options_method" {
+  rest_api_id   = aws_api_gateway_rest_api.api.id
+  resource_id   = aws_api_gateway_resource.hello_resource.id
+  http_method   = "OPTIONS"
+  authorization = "NONE"
+}
+
 resource "aws_api_gateway_integration" "hello_integration" {
   rest_api_id = aws_api_gateway_rest_api.api.id
   resource_id = aws_api_gateway_resource.hello_resource.id
@@ -31,10 +38,22 @@ resource "aws_api_gateway_integration" "hello_integration" {
   uri                     = aws_lambda_function.hello_lambda.invoke_arn
 }
 
+resource "aws_api_gateway_integration" "hello_options_integration" {
+  rest_api_id = aws_api_gateway_rest_api.api.id
+  resource_id = aws_api_gateway_resource.hello_resource.id
+  http_method = aws_api_gateway_method.hello_options_method.http_method
+
+  integration_http_method = "POST"
+  type                    = "AWS_PROXY"
+  uri                     = aws_lambda_function.hello_lambda.invoke_arn
+}
+
 resource "aws_api_gateway_deployment" "api_deployment" {
   depends_on = [
     aws_api_gateway_method.hello_method,
+    aws_api_gateway_method.hello_options_method,
     aws_api_gateway_integration.hello_integration,
+    aws_api_gateway_integration.hello_options_integration,
   ]
 
   rest_api_id = aws_api_gateway_rest_api.api.id
@@ -49,6 +68,7 @@ resource "aws_api_gateway_stage" "api_stage" {
   rest_api_id   = aws_api_gateway_rest_api.api.id
   stage_name    = "prod"
 }
+
 
 # Output API Gateway URL
 output "api_gateway_url" {

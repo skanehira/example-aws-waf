@@ -15,4 +15,7 @@ fmt:
 validate: build
 	cd terraform && terraform validate
 
+apply: build
+	cd terraform && AWS_PROFILE=sandbox terraform apply -auto-approve
+
 all: clean build fmt validate
